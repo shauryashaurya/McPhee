@@ -1,0 +1,1060 @@
+{
+ "examples": [
+  {
+   "id": "X1",
+   "node": "lsp",
+   "rec": "lsp",
+   "title": "Hover over a setting",
+   "story": "An editor asks a language server what the key under the cursor means. A language server gives an editor features such as hover, warnings and completion.",
+   "q": "The first message starts with Content-Length: 107. What does 107 count?",
+   "opts": [
+    "The bytes of the JSON body after the blank line",
+    "The characters of the whole message, header included",
+    "The number of fields in the JSON"
+   ],
+   "why": "Over stdio, LSP puts a header before each JSON-RPC message. Content-Length is the body size in bytes, so non-ASCII text makes it larger than the character count.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X2",
+   "node": "lsp",
+   "rec": "lsp",
+   "title": "Warnings as you type",
+   "story": "The editor opens a settings file with a misspelled key, retrys.",
+   "q": "The editor sent textDocument/didOpen. Why did no response come back to it?",
+   "opts": [
+    "It is a notification: it has no id, and the server sends publishDiagnostics on its own",
+    "The server was still starting",
+    "didOpen responses are only sent when asked for"
+   ],
+   "why": "Notifications carry no id and get no reply. Diagnostics are the server's own notification, sent whenever it has results.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X3",
+   "node": "acp",
+   "rec": "acp",
+   "title": "Clean the build folder",
+   "story": "An editor runs a coding agent as a subprocess over the Agent Client Protocol (ACP). The agent wants to delete a folder.",
+   "q": "Who asks the person whether the agent may delete build/?",
+   "opts": [
+    "The agent sends session/request_permission to the editor, and the editor asks the person",
+    "The agent asks the person on its own terminal",
+    "The MCP server that holds the files"
+   ],
+   "why": "In ACP the editor owns the screen. The agent requests permission and waits for the editor's answer.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X4",
+   "node": "stack",
+   "rec": "acp",
+   "title": "One session, two protocols",
+   "story": "The editor starts an ACP session and hands the agent an MCP server for support tickets.",
+   "q": "session/new lists mcpServers. Which protocol does the agent then use to reach the tickets server?",
+   "opts": [
+    "MCP: ACP joins editor and agent, MCP joins the agent to its tools",
+    "ACP, relayed through the editor",
+    "A2A, because the tickets server is another agent"
+   ],
+   "why": "Each protocol covers one edge: ACP from editor to agent, MCP from agent to tools and data, A2A from agent to agent.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X5",
+   "node": "a2a",
+   "rec": "a2a",
+   "title": "Find a remote agent",
+   "story": "A travel agent needs currency conversion from an agent run by another team. An Agent Card describes an agent: where it listens, what it can do and how to sign in.",
+   "q": "How does the client learn where to send requests and which credentials to use?",
+   "opts": [
+    "It fetches /.well-known/agent-card.json and reads supportedInterfaces and securitySchemes",
+    "It calls tools/list on the remote agent",
+    "The first SendMessage reply tells it"
+   ],
+   "why": "The card is public discovery. The first entry in supportedInterfaces is the preferred endpoint and binding.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X6",
+   "node": "a2a",
+   "rec": "a2a",
+   "title": "Convert an amount",
+   "story": "The client sends one message asking for a conversion.",
+   "q": "The reply is a task in TASK_STATE_COMPLETED. Where is the answer?",
+   "opts": [
+    "In the task's artifacts",
+    "In a JSON-RPC error",
+    "In the Agent Card"
+   ],
+   "why": "A2A work is a task with a state. Outputs are artifacts on the task, and a failed task is still a successful JSON-RPC reply.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X7",
+   "node": "openapi",
+   "rec": "rest",
+   "title": "Pay an invoice",
+   "story": "A billing system offers a REST API described by an OpenAPI document. REST maps operations onto HTTP methods and URLs.",
+   "q": "What does the OpenAPI document give a program, as tools/list does in MCP?",
+   "opts": [
+    "The operations, their parameters and their request and response schemas",
+    "The server's source code",
+    "Nothing a program can use; it is for people"
+   ],
+   "why": "FastAPI builds it from the type hints that validate requests. This one says 3.1.0; the latest OpenAPI is 3.2.1.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X8",
+   "node": "rpcstyles",
+   "rec": "grpc",
+   "title": "Account balance",
+   "story": "Two internal services talk over gRPC. gRPC sends protobuf messages, a compact binary encoding defined in a .proto file, over HTTP/2.",
+   "q": "The request is 7 bytes: 0a 05 41 2d 31 30 30. What does the first byte, 0a, say?",
+   "opts": [
+    "Field number 1, length-delimited: a 5-byte string follows",
+    "The message type, BalanceRequest",
+    "The start of a JSON object"
+   ],
+   "why": "Protobuf sends field numbers, not names: 0x0a is field 1 with wire type 2. Both sides need the .proto to decode it.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X9",
+   "node": "rpcstyles",
+   "rec": "graphql",
+   "title": "Choose the fields",
+   "story": "A client asks a GraphQL API for exactly the fields it needs, in one query to one endpoint.",
+   "q": "The query asks for a field the schema does not have. What happens?",
+   "opts": [
+    "Validation fails, nothing runs, and errors come back with data null",
+    "The unknown field is skipped and the rest is returned",
+    "The server answers HTTP 404"
+   ],
+   "why": "GraphQL validates the whole query against the schema before running any resolver.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X10",
+   "node": "events",
+   "rec": "events",
+   "title": "Invoice paid",
+   "story": "A billing system tells other systems that an invoice was paid by posting a CloudEvent to each one's webhook. CloudEvents is a standard envelope for events.",
+   "q": "The same event arrives twice. How does the receiver spot the repeat?",
+   "opts": [
+    "By source and id, which together identify one event",
+    "By the time attribute",
+    "It cannot, but webhooks arrive exactly once"
+   ],
+   "why": "Delivery is at least once. The spec makes source plus id unique. This SDK fills in a missing id, which defeats that check.",
+   "set": "protocols",
+   "proto": true
+  },
+  {
+   "id": "X11",
+   "node": "choosemech",
+   "rec": "events",
+   "title": "Tell partners about payments",
+   "story": "A partner wants to know within seconds when an invoice is paid. No model is involved.",
+   "q": "Which connection fits?",
+   "opts": [
+    "A webhook carrying a CloudEvent, pushed when the payment happens",
+    "An MCP tool the partner calls every second",
+    "An A2A task for each payment"
+   ],
+   "why": "Push events fit one-way notices between systems. MCP and A2A suit a caller that asks for something.",
+   "set": "protocols",
+   "proto": true
+  }
+ ],
+ "recordings": {
+  "lsp": {
+   "proto": "Language Server Protocol, pygls 3.0.0",
+   "ends": [
+    "Editor",
+    "Language server"
+   ],
+   "code": "# A language server for a small settings file: hover explains a key, diagnostics flag unknown keys\nfrom lsprotocol import types\nfrom pygls.lsp.server import LanguageServer\n\nKEYS = {\"timeout\": \"Seconds to wait before giving up.\", \"retries\": \"How many times to try again.\"}\nserver = LanguageServer(\"settings-server\", \"1.0.0\")\n\n@server.feature(types.TEXT_DOCUMENT_HOVER)\ndef hover(ls, params: types.HoverParams):\n    line = ls.workspace.get_text_document(params.text_document.uri).lines[params.position.line]\n    key = line.split(\"=\")[0].strip()\n    if key not in KEYS:\n        return None\n    return types.Hover(contents=types.MarkupContent(kind=types.MarkupKind.PlainText, value=KEYS[key]))\n\n@server.feature(types.TEXT_DOCUMENT_DID_OPEN)\ndef opened(ls, params: types.DidOpenTextDocumentParams):\n    found = []\n    for n, line in enumerate(params.text_document.text.splitlines()):\n        key = line.split(\"=\")[0].strip()\n        if key and key not in KEYS:\n            where = types.Range(start=types.Position(line=n, character=0), end=types.Position(line=n, character=len(key)))\n            found.append(types.Diagnostic(range=where, message=f\"Unknown key {key}\", severity=types.DiagnosticSeverity.Warning))\n    ls.text_document_publish_diagnostics(types.PublishDiagnosticsParams(uri=params.text_document.uri, diagnostics=found))\n\nif __name__ == \"__main__\":\n    server.start_io()\n",
+   "steps": [
+    {
+     "label": "initialize (id 1)",
+     "dir": "req",
+     "text": "Content-Length: 107\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"processId\": null,\n    \"rootUri\": null,\n    \"capabilities\": {}\n  }\n}"
+    },
+    {
+     "label": "result (id 1)",
+     "dir": "res",
+     "text": "Content-Length: 393\nContent-Type: application/vscode-jsonrpc; charset=utf-8\n\n{\n  \"id\": 1,\n  \"jsonrpc\": \"2.0\",\n  \"result\": {\n    \"capabilities\": {\n      \"positionEncoding\": \"utf-16\",\n      \"textDocumentSync\": {\n        \"openClose\": true,\n        \"change\": 2,\n        \"save\": false\n      },\n      \"hoverProvider\": true,\n      \"executeCommandProvider\": {\n        \"commands\": []\n      },\n      \"workspace\": {\n        \"workspaceFolders\": {\n          \"supported\": true,\n          \"changeNotifications\": true\n        },\n        \"fileOperations\": {}\n      }\n    },\n    \"serverInfo\": {\n      \"name\": \"settings-server\",\n      \"version\": \"1.0.0\"\n    }\n  }\n}"
+    },
+    {
+     "label": "initialized, notification",
+     "dir": "req",
+     "text": "Content-Length: 52\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"initialized\",\n  \"params\": {}\n}"
+    },
+    {
+     "label": "textDocument/didOpen, notification",
+     "dir": "req",
+     "text": "Content-Length: 183\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"textDocument/didOpen\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\",\n      \"languageId\": \"settings\",\n      \"version\": 1,\n      \"text\": \"timeout = 30\\nretrys = 3\\n\"\n    }\n  }\n}"
+    },
+    {
+     "label": "textDocument/publishDiagnostics, notification",
+     "dir": "res",
+     "text": "Content-Length: 263\nContent-Type: application/vscode-jsonrpc; charset=utf-8\n\n{\n  \"params\": {\n    \"uri\": \"file:///work/app.settings\",\n    \"diagnostics\": [\n      {\n        \"range\": {\n          \"start\": {\n            \"line\": 1,\n            \"character\": 0\n          },\n          \"end\": {\n            \"line\": 1,\n            \"character\": 6\n          }\n        },\n        \"message\": \"Unknown key retrys\",\n        \"severity\": 2\n      }\n    ]\n  },\n  \"method\": \"textDocument/publishDiagnostics\",\n  \"jsonrpc\": \"2.0\"\n}"
+    },
+    {
+     "label": "textDocument/hover (id 2)",
+     "dir": "req",
+     "text": "Content-Length: 152\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    },\n    \"position\": {\n      \"line\": 0,\n      \"character\": 2\n    }\n  }\n}"
+    },
+    {
+     "label": "result (id 2)",
+     "dir": "res",
+     "text": "Content-Length: 120\nContent-Type: application/vscode-jsonrpc; charset=utf-8\n\n{\n  \"id\": 2,\n  \"jsonrpc\": \"2.0\",\n  \"result\": {\n    \"contents\": {\n      \"kind\": \"plaintext\",\n      \"value\": \"Seconds to wait before giving up.\"\n    }\n  }\n}"
+    },
+    {
+     "label": "shutdown (id 3)",
+     "dir": "req",
+     "text": "Content-Length: 44\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"shutdown\"\n}"
+    },
+    {
+     "label": "result (id 3)",
+     "dir": "res",
+     "text": "Content-Length: 43\nContent-Type: application/vscode-jsonrpc; charset=utf-8\n\n{\n  \"id\": 3,\n  \"jsonrpc\": \"2.0\",\n  \"result\": null\n}"
+    },
+    {
+     "label": "exit, notification",
+     "dir": "req",
+     "text": "Content-Length: 33\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"exit\"\n}"
+    }
+   ],
+   "variants": [
+    {
+     "label": "Hover exactly as the editor sent it",
+     "setup": [
+      "initialize",
+      "initialized",
+      "textDocument/didOpen"
+     ],
+     "text": "Content-Length: 152\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    },\n    \"position\": {\n      \"line\": 0,\n      \"character\": 2\n    }\n  }\n}",
+     "bad": 11,
+     "reply": "{\n  \"id\": 2,\n  \"jsonrpc\": \"2.0\",\n  \"result\": {\n    \"contents\": {\n      \"kind\": \"plaintext\",\n      \"value\": \"Seconds to wait before giving up.\"\n    }\n  }\n}",
+     "outcome": "A result",
+     "fault": false
+    },
+    {
+     "label": "Hover on line 1, a key the server does not know",
+     "setup": [
+      "initialize",
+      "initialized",
+      "textDocument/didOpen"
+     ],
+     "text": "Content-Length: 152\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    },\n    \"position\": {\n      \"line\": 1,\n      \"character\": 2\n    }\n  }\n}",
+     "bad": 11,
+     "reply": "{\n  \"id\": 2,\n  \"jsonrpc\": \"2.0\",\n  \"result\": null\n}",
+     "outcome": "A result",
+     "fault": false
+    },
+    {
+     "label": "Hover before initialize",
+     "setup": [],
+     "text": "Content-Length: 152\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    },\n    \"position\": {\n      \"line\": 0,\n      \"character\": 2\n    }\n  }\n}",
+     "bad": 5,
+     "reply": "{\n  \"error\": {\n    \"code\": -32603,\n    \"message\": \"RuntimeError: The workspace is not available - has the server been initialized?\",\n    \"data\": {\n      \"traceback\": [\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\protocol\\\\json_rpc.py\\\", line 301, in _send_handler_result\\n    self._send_response(msg_id, result=future.result())\\n                                       ^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\concurrent\\\\futures\\\\_base.py\\\", line 449, in result\\n    return self.__get_result()\\n           ^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\concurrent\\\\futures\\\\_base.py\\\", line 401, in __get_result\\n    raise self._exception\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\protocol\\\\json_rpc.py\\\", line 237, in _execute_handler\\n    result = handler(*args, **kwargs)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<server>\\\\lsp_server.py\\\", line 10, in hover\\n    line = ls.workspace.get_text_document(params.text_document.uri).lines[params.position.line]\\n           ^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\lsp\\\\server.py\\\", line 92, in workspace\\n    return self.protocol.workspace\\n           ^^^^^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\protocol\\\\language_server.py\\\", line 98, in workspace\\n    raise RuntimeError(\\n\"\n      ]\n    }\n  },\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "Method name misspelled",
+     "setup": [
+      "initialize",
+      "initialized",
+      "textDocument/didOpen"
+     ],
+     "text": "Content-Length: 153\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hovers\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    },\n    \"position\": {\n      \"line\": 0,\n      \"character\": 2\n    }\n  }\n}",
+     "bad": 5,
+     "reply": "{\n  \"error\": {\n    \"code\": -32601,\n    \"message\": \"Method Not Found: textDocument/hovers\"\n  },\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "position left out",
+     "setup": [
+      "initialize",
+      "initialized",
+      "textDocument/didOpen"
+     ],
+     "text": "Content-Length: 116\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    }\n  }\n}",
+     "bad": 6,
+     "reply": "No response. The server also sent:\n[\n  {\n    \"params\": {\n      \"type\": 1,\n      \"message\": \"Error in server: Invalid Params\"\n    },\n    \"method\": \"window/showMessage\",\n    \"jsonrpc\": \"2.0\"\n  }\n]",
+     "outcome": "No reply",
+     "fault": true
+    },
+    {
+     "label": "Sent as a notification, with no id",
+     "setup": [
+      "initialize",
+      "initialized",
+      "textDocument/didOpen"
+     ],
+     "text": "Content-Length: 145\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    },\n    \"position\": {\n      \"line\": 0,\n      \"character\": 2\n    }\n  }\n}",
+     "bad": 4,
+     "reply": "No response. The server also sent:\n[\n  {\n    \"params\": {\n      \"type\": 1,\n      \"message\": \"Error in server: Invalid Params\"\n    },\n    \"method\": \"window/showMessage\",\n    \"jsonrpc\": \"2.0\"\n  }\n]",
+     "outcome": "No reply",
+     "fault": false
+    },
+    {
+     "label": "Hover on a file that was never opened",
+     "setup": [
+      "initialize",
+      "initialized",
+      "textDocument/didOpen"
+     ],
+     "text": "Content-Length: 154\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/other.settings\"\n    },\n    \"position\": {\n      \"line\": 0,\n      \"character\": 2\n    }\n  }\n}",
+     "bad": 8,
+     "reply": "{\n  \"error\": {\n    \"code\": -32603,\n    \"message\": \"FileNotFoundError: [Errno 2] No such file or directory: '\\\\\\\\work\\\\\\\\other.settings'\",\n    \"data\": {\n      \"traceback\": [\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\protocol\\\\json_rpc.py\\\", line 301, in _send_handler_result\\n    self._send_response(msg_id, result=future.result())\\n                                       ^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\concurrent\\\\futures\\\\_base.py\\\", line 449, in result\\n    return self.__get_result()\\n           ^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\concurrent\\\\futures\\\\_base.py\\\", line 401, in __get_result\\n    raise self._exception\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\protocol\\\\json_rpc.py\\\", line 237, in _execute_handler\\n    result = handler(*args, **kwargs)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<server>\\\\lsp_server.py\\\", line 10, in hover\\n    line = ls.workspace.get_text_document(params.text_document.uri).lines[params.position.line]\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\workspace\\\\text_document.py\\\", line 168, in lines\\n    return tuple(self.source.splitlines(True))\\n                 ^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\workspace\\\\text_document.py\\\", line 260, in source\\n    return pathlib.Path(self.path).read_text(encoding=\\\"utf-8\\\")\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\pathlib.py\\\", line 1058, in read_text\\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\pathlib.py\\\", line 1044, in open\\n    return io.open(self, mode, buffering, encoding, errors, newline)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n\"\n      ]\n    }\n  },\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "Line 9, past the end of the file",
+     "setup": [
+      "initialize",
+      "initialized",
+      "textDocument/didOpen"
+     ],
+     "text": "Content-Length: 152\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"textDocument/hover\",\n  \"params\": {\n    \"textDocument\": {\n      \"uri\": \"file:///work/app.settings\"\n    },\n    \"position\": {\n      \"line\": 9,\n      \"character\": 0\n    }\n  }\n}",
+     "bad": 11,
+     "reply": "{\n  \"error\": {\n    \"code\": -32603,\n    \"message\": \"IndexError: tuple index out of range\",\n    \"data\": {\n      \"traceback\": [\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\protocol\\\\json_rpc.py\\\", line 301, in _send_handler_result\\n    self._send_response(msg_id, result=future.result())\\n                                       ^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\concurrent\\\\futures\\\\_base.py\\\", line 449, in result\\n    return self.__get_result()\\n           ^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\concurrent\\\\futures\\\\_base.py\\\", line 401, in __get_result\\n    raise self._exception\\n\",\n        \"  File \\\"<python>\\\\Lib\\\\site-packages\\\\pygls\\\\protocol\\\\json_rpc.py\\\", line 237, in _execute_handler\\n    result = handler(*args, **kwargs)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^\\n\",\n        \"  File \\\"<server>\\\\lsp_server.py\\\", line 10, in hover\\n    line = ls.workspace.get_text_document(params.text_document.uri).lines[params.position.line]\\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\\n\"\n      ]\n    }\n  },\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    }
+   ],
+   "choices": [
+    "A result",
+    "A JSON-RPC error",
+    "No reply"
+   ]
+  },
+  "acp": {
+   "proto": "Agent Client Protocol, agent-client-protocol 1.2.0",
+   "ends": [
+    "Editor",
+    "Agent"
+   ],
+   "code": "# An ACP agent that cleans a build folder, but asks the editor for permission before deleting\nimport asyncio\nfrom acp import PROTOCOL_VERSION, Agent, InitializeResponse, NewSessionResponse, PromptResponse, RequestError, run_agent\nfrom acp.schema import AgentCapabilities, AgentMessageChunk, McpCapabilities, PermissionOption, TextContentBlock, ToolCallProgress, ToolCallStart, ToolCallUpdate\n\nclass CleanAgent(Agent):\n    def __init__(self):\n        self.sessions = {}\n\n    def on_connect(self, conn):\n        self.conn = conn\n\n    async def initialize(self, protocol_version, **kwargs):\n        return InitializeResponse(protocol_version=PROTOCOL_VERSION, agent_capabilities=AgentCapabilities(mcp_capabilities=McpCapabilities(http=True)))\n\n    async def new_session(self, cwd, mcp_servers=None, **kwargs):\n        sid = f\"sess-{len(self.sessions) + 1}\"\n        # The editor says which MCP servers this session may use; the agent connects to them itself\n        self.sessions[sid] = [s.name for s in mcp_servers or []]\n        return NewSessionResponse(session_id=sid)\n\n    async def say(self, sid, text):\n        await self.conn.session_update(session_id=sid, update=AgentMessageChunk(content=TextContentBlock(text=text)))\n\n    async def prompt(self, session_id, prompt, **kwargs):\n        if session_id not in self.sessions:\n            raise RequestError.session_not_found(session_id)\n        await self.say(session_id, \"MCP servers for this session: \" + (\", \".join(self.sessions[session_id]) or \"none\"))\n        await self.conn.session_update(session_id=session_id, update=ToolCallStart(tool_call_id=\"call-1\", title=\"Delete build/\", kind=\"delete\", status=\"pending\"))\n        answer = await self.conn.request_permission(session_id=session_id, tool_call=ToolCallUpdate(tool_call_id=\"call-1\", title=\"Delete build/\"),\n            options=[PermissionOption(option_id=\"allow\", name=\"Allow once\", kind=\"allow_once\"), PermissionOption(option_id=\"reject\", name=\"Reject\", kind=\"reject_once\")])\n        allowed = answer.outcome.outcome == \"selected\" and answer.outcome.option_id == \"allow\"\n        await self.conn.session_update(session_id=session_id, update=ToolCallProgress(tool_call_id=\"call-1\", status=\"completed\" if allowed else \"failed\"))\n        await self.say(session_id, \"Deleted build/.\" if allowed else \"Left build/ alone.\")\n        return PromptResponse(stop_reason=\"end_turn\")\n\nif __name__ == \"__main__\":\n    asyncio.run(run_agent(CleanAgent()))\n",
+   "steps": [
+    {
+     "label": "initialize (id 1)",
+     "dir": "req",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": 1,\n    \"clientCapabilities\": {\n      \"fs\": {\n        \"readTextFile\": false,\n        \"writeTextFile\": false\n      }\n    }\n  }\n}"
+    },
+    {
+     "label": "result (id 1)",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"result\": {\n    \"protocolVersion\": 1,\n    \"agentCapabilities\": {\n      \"mcpCapabilities\": {\n        \"http\": true\n      }\n    }\n  }\n}"
+    },
+    {
+     "label": "session/new (id 2)",
+     "dir": "req",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"session/new\",\n  \"params\": {\n    \"cwd\": \"/work\",\n    \"mcpServers\": [\n      {\n        \"type\": \"http\",\n        \"name\": \"tickets\",\n        \"url\": \"https://tickets.example/mcp\",\n        \"headers\": []\n      }\n    ]\n  }\n}"
+    },
+    {
+     "label": "result (id 2)",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"result\": {\n    \"sessionId\": \"sess-1\"\n  }\n}"
+    },
+    {
+     "label": "session/prompt (id 3)",
+     "dir": "req",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"session/prompt\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"prompt\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"Clean the build folder\"\n      }\n    ]\n  }\n}"
+    },
+    {
+     "label": "session/update, notification",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"session/update\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"update\": {\n      \"content\": {\n        \"text\": \"MCP servers for this session: tickets\",\n        \"type\": \"text\"\n      },\n      \"sessionUpdate\": \"agent_message_chunk\"\n    }\n  }\n}"
+    },
+    {
+     "label": "session/update, notification",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"session/update\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"update\": {\n      \"toolCallId\": \"call-1\",\n      \"title\": \"Delete build/\",\n      \"kind\": \"delete\",\n      \"status\": \"pending\",\n      \"sessionUpdate\": \"tool_call\"\n    }\n  }\n}"
+    },
+    {
+     "label": "session/request_permission (id 0)",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 0,\n  \"method\": \"session/request_permission\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"toolCall\": {\n      \"toolCallId\": \"call-1\",\n      \"title\": \"Delete build/\"\n    },\n    \"options\": [\n      {\n        \"optionId\": \"allow\",\n        \"name\": \"Allow once\",\n        \"kind\": \"allow_once\"\n      },\n      {\n        \"optionId\": \"reject\",\n        \"name\": \"Reject\",\n        \"kind\": \"reject_once\"\n      }\n    ]\n  }\n}"
+    },
+    {
+     "label": "the person is asked",
+     "dir": "human",
+     "text": "The editor shows the options and the person picks allow."
+    },
+    {
+     "label": "result (id 0)",
+     "dir": "req",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 0,\n  \"result\": {\n    \"outcome\": {\n      \"outcome\": \"selected\",\n      \"optionId\": \"allow\"\n    }\n  }\n}"
+    },
+    {
+     "label": "session/update, notification",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"session/update\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"update\": {\n      \"toolCallId\": \"call-1\",\n      \"status\": \"completed\",\n      \"sessionUpdate\": \"tool_call_update\"\n    }\n  }\n}"
+    },
+    {
+     "label": "session/update, notification",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"session/update\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"update\": {\n      \"content\": {\n        \"text\": \"Deleted build/.\",\n        \"type\": \"text\"\n      },\n      \"sessionUpdate\": \"agent_message_chunk\"\n    }\n  }\n}"
+    },
+    {
+     "label": "result (id 3)",
+     "dir": "res",
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"result\": {\n    \"stopReason\": \"end_turn\"\n  }\n}"
+    }
+   ],
+   "variants": [
+    {
+     "label": "session/prompt exactly as the editor sent it",
+     "setup": [
+      "initialize",
+      "session/new"
+     ],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"session/prompt\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"prompt\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"Clean the build folder\"\n      }\n    ]\n  }\n}",
+     "bad": 5,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"result\": {\n    \"stopReason\": \"end_turn\"\n  }\n}",
+     "outcome": "A result",
+     "fault": false
+    },
+    {
+     "label": "A sessionId the agent never created",
+     "setup": [
+      "initialize",
+      "session/new"
+     ],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"session/prompt\",\n  \"params\": {\n    \"sessionId\": \"sess-9\",\n    \"prompt\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"Clean the build folder\"\n      }\n    ]\n  }\n}",
+     "bad": 5,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"error\": {\n    \"code\": -32002,\n    \"message\": \"Resource not found\",\n    \"data\": {\n      \"sessionId\": \"sess-9\"\n    }\n  }\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "session/prompt before session/new",
+     "setup": [
+      "initialize"
+     ],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"session/prompt\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"prompt\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"Clean the build folder\"\n      }\n    ]\n  }\n}",
+     "bad": 3,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"error\": {\n    \"code\": -32002,\n    \"message\": \"Resource not found\",\n    \"data\": {\n      \"sessionId\": \"sess-1\"\n    }\n  }\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "prompt left out",
+     "setup": [
+      "initialize",
+      "session/new"
+     ],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"session/prompt\",\n  \"params\": {\n    \"sessionId\": \"sess-1\"\n  }\n}",
+     "bad": 4,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"error\": {\n    \"code\": -32602,\n    \"message\": \"Invalid params\",\n    \"data\": {\n      \"errors\": [\n        {\n          \"type\": \"missing\",\n          \"loc\": [\n            \"prompt\"\n          ],\n          \"msg\": \"Field required\",\n          \"url\": \"https://errors.pydantic.dev/2.14/v/missing\"\n        }\n      ]\n    }\n  }\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "Method name misspelled",
+     "setup": [
+      "initialize",
+      "session/new"
+     ],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"session/prompts\",\n  \"params\": {\n    \"sessionId\": \"sess-1\",\n    \"prompt\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"Clean the build folder\"\n      }\n    ]\n  }\n}",
+     "bad": 3,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"error\": {\n    \"code\": -32601,\n    \"message\": \"Method not found\",\n    \"data\": {\n      \"method\": \"session/prompts\"\n    }\n  }\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "session/new without mcpServers",
+     "setup": [
+      "initialize"
+     ],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"session/new\",\n  \"params\": {\n    \"cwd\": \"/work\"\n  }\n}",
+     "bad": 4,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"error\": {\n    \"code\": -32602,\n    \"message\": \"Invalid params\",\n    \"data\": {\n      \"errors\": [\n        {\n          \"type\": \"missing\",\n          \"loc\": [\n            \"mcpServers\"\n          ],\n          \"msg\": \"Field required\",\n          \"url\": \"https://errors.pydantic.dev/2.14/v/missing\"\n        }\n      ]\n    }\n  }\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "session/new with no MCP servers",
+     "setup": [
+      "initialize"
+     ],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"session/new\",\n  \"params\": {\n    \"cwd\": \"/work\",\n    \"mcpServers\": []\n  }\n}",
+     "bad": 6,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"result\": {\n    \"sessionId\": \"sess-1\"\n  }\n}",
+     "outcome": "A result",
+     "fault": false
+    },
+    {
+     "label": "protocolVersion sent as the text \"1\"",
+     "setup": [],
+     "text": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"1\",\n    \"clientCapabilities\": {\n      \"fs\": {\n        \"readTextFile\": false,\n        \"writeTextFile\": false\n      }\n    }\n  }\n}",
+     "bad": 5,
+     "reply": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"result\": {\n    \"protocolVersion\": 1,\n    \"agentCapabilities\": {\n      \"mcpCapabilities\": {\n        \"http\": true\n      }\n    }\n  }\n}",
+     "outcome": "A result",
+     "fault": false
+    }
+   ],
+   "choices": [
+    "A result",
+    "A JSON-RPC error"
+   ]
+  },
+  "a2a": {
+   "proto": "A2A 1.0, a2a-sdk 1.4.1",
+   "ends": [
+    "Client agent",
+    "Remote agent"
+   ],
+   "code": "# An A2A agent that converts currency: it publishes an Agent Card and answers SendMessage with a task\nfrom a2a.helpers.proto_helpers import new_task_from_user_message, new_text_message, new_text_part\nfrom a2a.server.agent_execution.agent_executor import AgentExecutor\nfrom a2a.server.request_handlers import DefaultRequestHandler\nfrom a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes\nfrom a2a.server.tasks.inmemory_task_store import InMemoryTaskStore\nfrom a2a.server.tasks.task_updater import TaskUpdater\nfrom a2a.types.a2a_pb2 import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, HTTPAuthSecurityScheme, SecurityRequirement, SecurityScheme, StringList\nfrom starlette.applications import Starlette\nfrom starlette.middleware import Middleware\nfrom starlette.middleware.base import BaseHTTPMiddleware\nfrom starlette.responses import JSONResponse\n\nRATES = {(\"EUR\", \"USD\"): 1.09}\n\nclass Converter(AgentExecutor):\n    async def execute(self, context, event_queue):\n        task = context.current_task or new_task_from_user_message(context.message)\n        await event_queue.enqueue_event(task)\n        work = TaskUpdater(event_queue, task.id, task.context_id)\n        await work.start_work()\n        amount, src, _, dst = context.get_user_input().split()[1:5]\n        if (src, dst) not in RATES:\n            # A failed task is still a successful reply: the protocol worked, the work did not\n            await work.failed(new_text_message(f\"No rate for {src} to {dst}.\"))\n            return\n        value = round(float(amount) * RATES[(src, dst)], 2)\n        await work.add_artifact([new_text_part(f\"{amount} {src} is {value} {dst}\")], name=\"conversion\")\n        await work.complete()\n\n    async def cancel(self, context, event_queue):\n        raise NotImplementedError\n\ncard = AgentCard(\n    name=\"Currency agent\", description=\"Converts amounts between currencies.\", version=\"1.0.0\",\n    supported_interfaces=[AgentInterface(url=\"http://127.0.0.1:8650/a2a\", protocol_binding=\"JSONRPC\", protocol_version=\"1.0\")],\n    capabilities=AgentCapabilities(streaming=False, push_notifications=False),\n    security_schemes={\"bearer\": SecurityScheme(http_auth_security_scheme=HTTPAuthSecurityScheme(scheme=\"Bearer\"))},\n    security_requirements=[SecurityRequirement(schemes={\"bearer\": StringList(list=[])})],\n    default_input_modes=[\"text/plain\"], default_output_modes=[\"text/plain\"],\n    skills=[AgentSkill(id=\"convert\", name=\"Convert currency\", description=\"Convert an amount, for example: Convert 100 EUR to USD\", tags=[\"finance\"])],\n)\n# The card says callers need a bearer token; this check is ordinary HTTP, outside the SDK\nasync def bearer(request, call_next):\n    if request.url.path == \"/a2a\" and request.headers.get(\"authorization\") != \"Bearer demo-token\":\n        return JSONResponse({\"error\": \"missing or invalid bearer token\"}, status_code=401, headers={\"www-authenticate\": \"Bearer\"})\n    return await call_next(request)\n\nhandler = DefaultRequestHandler(Converter(), InMemoryTaskStore(), card)\napp = Starlette(routes=create_agent_card_routes(card) + create_jsonrpc_routes(handler, rpc_url=\"/a2a\"), middleware=[Middleware(BaseHTTPMiddleware, dispatch=bearer)])\n",
+   "steps": [
+    {
+     "label": "GET /.well-known/agent-card.json",
+     "dir": "req",
+     "text": "GET /.well-known/agent-card.json"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"name\": \"Currency agent\",\n  \"description\": \"Converts amounts between currencies.\",\n  \"supportedInterfaces\": [\n    {\n      \"url\": \"http://127.0.0.1:8650/a2a\",\n      \"protocolBinding\": \"JSONRPC\",\n      \"protocolVersion\": \"1.0\"\n    }\n  ],\n  \"version\": \"1.0.0\",\n  \"capabilities\": {\n    \"streaming\": false,\n    \"pushNotifications\": false\n  },\n  \"securitySchemes\": {\n    \"bearer\": {\n      \"httpAuthSecurityScheme\": {\n        \"scheme\": \"Bearer\"\n      }\n    }\n  },\n  \"securityRequirements\": [\n    {\n      \"schemes\": {\n        \"bearer\": {}\n      }\n    }\n  ],\n  \"defaultInputModes\": [\n    \"text/plain\"\n  ],\n  \"defaultOutputModes\": [\n    \"text/plain\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"convert\",\n      \"name\": \"Convert currency\",\n      \"description\": \"Convert an amount, for example: Convert 100 EUR to USD\",\n      \"tags\": [\n        \"finance\"\n      ]\n    }\n  ]\n}"
+    },
+    {
+     "label": "SendMessage",
+     "dir": "req",
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"m-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Convert 100 EUR to USD\"\n        }\n      ]\n    }\n  }\n}"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"result\": {\n    \"task\": {\n      \"id\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\",\n      \"contextId\": \"276a7392-935c-4db1-becd-3a4ba0925181\",\n      \"status\": {\n        \"state\": \"TASK_STATE_COMPLETED\",\n        \"timestamp\": \"2027-01-01T21:29:05.445198Z\"\n      },\n      \"artifacts\": [\n        {\n          \"artifactId\": \"59d8821e-8f75-4bee-b4ec-ee4c00cb798b\",\n          \"name\": \"conversion\",\n          \"parts\": [\n            {\n              \"text\": \"100 EUR is 109.0 USD\"\n            }\n          ]\n        }\n      ],\n      \"history\": [\n        {\n          \"messageId\": \"m-1\",\n          \"contextId\": \"276a7392-935c-4db1-becd-3a4ba0925181\",\n          \"taskId\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\",\n          \"role\": \"ROLE_USER\",\n          \"parts\": [\n            {\n              \"text\": \"Convert 100 EUR to USD\"\n            }\n          ]\n        }\n      ]\n    }\n  },\n  \"id\": 1,\n  \"jsonrpc\": \"2.0\"\n}"
+    },
+    {
+     "label": "GetTask",
+     "dir": "req",
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"GetTask\",\n  \"params\": {\n    \"id\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\"\n  }\n}"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"result\": {\n    \"id\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\",\n    \"contextId\": \"276a7392-935c-4db1-becd-3a4ba0925181\",\n    \"status\": {\n      \"state\": \"TASK_STATE_COMPLETED\",\n      \"timestamp\": \"2027-01-01T21:29:05.445198Z\"\n    },\n    \"artifacts\": [\n      {\n        \"artifactId\": \"59d8821e-8f75-4bee-b4ec-ee4c00cb798b\",\n        \"name\": \"conversion\",\n        \"parts\": [\n          {\n            \"text\": \"100 EUR is 109.0 USD\"\n          }\n        ]\n      }\n    ],\n    \"history\": [\n      {\n        \"messageId\": \"m-1\",\n        \"contextId\": \"276a7392-935c-4db1-becd-3a4ba0925181\",\n        \"taskId\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\",\n        \"role\": \"ROLE_USER\",\n        \"parts\": [\n          {\n            \"text\": \"Convert 100 EUR to USD\"\n          }\n        ]\n      }\n    ]\n  },\n  \"id\": 2,\n  \"jsonrpc\": \"2.0\"\n}"
+    }
+   ],
+   "variants": [
+    {
+     "label": "SendMessage exactly as the client sent it",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"m-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Convert 100 EUR to USD\"\n        }\n      ]\n    }\n  }\n}",
+     "bad": 8,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"result\": {\n    \"task\": {\n      \"id\": \"bf791440-b8c6-494c-8b51-cb386b4692aa\",\n      \"contextId\": \"48aa784e-61dc-44c8-a7c6-8b70c22e2cca\",\n      \"status\": {\n        \"state\": \"TASK_STATE_COMPLETED\",\n        \"timestamp\": \"2027-01-01T21:29:05.452629Z\"\n      },\n      \"artifacts\": [\n        {\n          \"artifactId\": \"a3cbf8e2-98b5-4933-9dbd-37a6321ecd1c\",\n          \"name\": \"conversion\",\n          \"parts\": [\n            {\n              \"text\": \"100 EUR is 109.0 USD\"\n            }\n          ]\n        }\n      ],\n      \"history\": [\n        {\n          \"messageId\": \"m-1\",\n          \"contextId\": \"48aa784e-61dc-44c8-a7c6-8b70c22e2cca\",\n          \"taskId\": \"bf791440-b8c6-494c-8b51-cb386b4692aa\",\n          \"role\": \"ROLE_USER\",\n          \"parts\": [\n            {\n              \"text\": \"Convert 100 EUR to USD\"\n            }\n          ]\n        }\n      ]\n    }\n  },\n  \"id\": 1,\n  \"jsonrpc\": \"2.0\"\n}",
+     "outcome": "A task, TASK_STATE_COMPLETED",
+     "fault": false
+    },
+    {
+     "label": "No Authorization header",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"m-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Convert 100 EUR to USD\"\n        }\n      ]\n    }\n  }\n}",
+     "bad": 0,
+     "reply": "HTTP 401\nwww-authenticate: Bearer\ncontent-type: application/json\n\n{\n  \"error\": \"missing or invalid bearer token\"\n}",
+     "outcome": "HTTP 401, no JSON-RPC reply",
+     "fault": true
+    },
+    {
+     "label": "Method name in the old 0.3 style, message/send",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"message/send\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"m-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Convert 100 EUR to USD\"\n        }\n      ]\n    }\n  }\n}",
+     "bad": 8,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"error\": {\n    \"code\": -32601,\n    \"message\": \"Method not found\"\n  },\n  \"id\": 1,\n  \"jsonrpc\": \"2.0\"\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "role sent as \"user\"",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"m-1\",\n      \"role\": \"user\",\n      \"parts\": [\n        {\n          \"text\": \"Convert 100 EUR to USD\"\n        }\n      ]\n    }\n  }\n}",
+     "bad": 12,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"error\": {\n    \"code\": -32602,\n    \"message\": \"Validation failed\",\n    \"data\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\",\n        \"reason\": \"INVALID_PARAMS\",\n        \"domain\": \"a2a-protocol.org\",\n        \"metadata\": {\n          \"errors\": [\n            {\n              \"field\": \"message.role\",\n              \"message\": \"Field is required.\"\n            }\n          ]\n        }\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.BadRequest\",\n        \"fieldViolations\": [\n          {\n            \"field\": \"message.role\",\n            \"description\": \"Field is required.\"\n          }\n        ]\n      }\n    ]\n  },\n  \"id\": 1,\n  \"jsonrpc\": \"2.0\"\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "messageId left out",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Convert 100 EUR to USD\"\n        }\n      ]\n    }\n  }\n}",
+     "bad": 10,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"error\": {\n    \"code\": -32602,\n    \"message\": \"Validation failed\",\n    \"data\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\",\n        \"reason\": \"INVALID_PARAMS\",\n        \"domain\": \"a2a-protocol.org\",\n        \"metadata\": {\n          \"errors\": [\n            {\n              \"field\": \"message.message_id\",\n              \"message\": \"Field is required.\"\n            }\n          ]\n        }\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.BadRequest\",\n        \"fieldViolations\": [\n          {\n            \"field\": \"message.message_id\",\n            \"description\": \"Field is required.\"\n          }\n        ]\n      }\n    ]\n  },\n  \"id\": 1,\n  \"jsonrpc\": \"2.0\"\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "GetTask for an id the server never made",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"GetTask\",\n  \"params\": {\n    \"id\": \"no-such-task\"\n  }\n}",
+     "bad": 10,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"error\": {\n    \"code\": -32001,\n    \"message\": \"Task not found\",\n    \"data\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.ErrorInfo\",\n        \"reason\": \"TASK_NOT_FOUND\",\n        \"domain\": \"a2a-protocol.org\",\n        \"metadata\": {}\n      }\n    ]\n  },\n  \"id\": 2,\n  \"jsonrpc\": \"2.0\"\n}",
+     "outcome": "A JSON-RPC error",
+     "fault": true
+    },
+    {
+     "label": "GetTask for the real task id",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"GetTask\",\n  \"params\": {\n    \"id\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\"\n  }\n}",
+     "bad": 10,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"result\": {\n    \"id\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\",\n    \"contextId\": \"276a7392-935c-4db1-becd-3a4ba0925181\",\n    \"status\": {\n      \"state\": \"TASK_STATE_COMPLETED\",\n      \"timestamp\": \"2027-01-01T21:29:05.445198Z\"\n    },\n    \"artifacts\": [\n      {\n        \"artifactId\": \"59d8821e-8f75-4bee-b4ec-ee4c00cb798b\",\n        \"name\": \"conversion\",\n        \"parts\": [\n          {\n            \"text\": \"100 EUR is 109.0 USD\"\n          }\n        ]\n      }\n    ],\n    \"history\": [\n      {\n        \"messageId\": \"m-1\",\n        \"contextId\": \"276a7392-935c-4db1-becd-3a4ba0925181\",\n        \"taskId\": \"f0d2cfd8-5b94-4449-9454-ca12d4ac4a51\",\n        \"role\": \"ROLE_USER\",\n        \"parts\": [\n          {\n            \"text\": \"Convert 100 EUR to USD\"\n          }\n        ]\n      }\n    ]\n  },\n  \"id\": 2,\n  \"jsonrpc\": \"2.0\"\n}",
+     "outcome": "A task, TASK_STATE_COMPLETED",
+     "fault": false
+    },
+    {
+     "label": "A currency pair the agent has no rate for",
+     "setup": [],
+     "text": "POST /a2a\ncontent-type: application/json\na2a-version: 1.0\nauthorization: Bearer demo-token\n\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"SendMessage\",\n  \"params\": {\n    \"message\": {\n      \"messageId\": \"m-1\",\n      \"role\": \"ROLE_USER\",\n      \"parts\": [\n        {\n          \"text\": \"Convert 100 EUR to JPY\"\n        }\n      ]\n    }\n  }\n}",
+     "bad": 15,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"result\": {\n    \"task\": {\n      \"id\": \"c89f5950-7a4d-4a21-9cdb-94e4e8933ad9\",\n      \"contextId\": \"972c2cd1-f3e9-4cf4-a248-db2c2230687e\",\n      \"status\": {\n        \"state\": \"TASK_STATE_FAILED\",\n        \"message\": {\n          \"messageId\": \"726dc061-9d29-44bc-9d9d-e8092c263638\",\n          \"role\": \"ROLE_AGENT\",\n          \"parts\": [\n            {\n              \"text\": \"No rate for EUR to JPY.\"\n            }\n          ]\n        },\n        \"timestamp\": \"2027-01-01T21:29:05.465621Z\"\n      },\n      \"history\": [\n        {\n          \"messageId\": \"m-1\",\n          \"contextId\": \"972c2cd1-f3e9-4cf4-a248-db2c2230687e\",\n          \"taskId\": \"c89f5950-7a4d-4a21-9cdb-94e4e8933ad9\",\n          \"role\": \"ROLE_USER\",\n          \"parts\": [\n            {\n              \"text\": \"Convert 100 EUR to JPY\"\n            }\n          ]\n        }\n      ]\n    }\n  },\n  \"id\": 1,\n  \"jsonrpc\": \"2.0\"\n}",
+     "outcome": "A task, TASK_STATE_FAILED",
+     "fault": true
+    }
+   ],
+   "choices": [
+    "A task, TASK_STATE_COMPLETED",
+    "HTTP 401, no JSON-RPC reply",
+    "A JSON-RPC error",
+    "A task, TASK_STATE_FAILED"
+   ]
+  },
+  "rest": {
+   "proto": "REST and OpenAPI, FastAPI 0.170.9",
+   "ends": [
+    "Client",
+    "REST API"
+   ],
+   "code": "# A REST API with FastAPI: the OpenAPI document comes from the same type hints that validate each request\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, Field\n\napp = FastAPI(title=\"Invoices\", version=\"1.0.0\")\nINVOICES = {\"INV-7\": {\"id\": \"INV-7\", \"customer\": \"C-42\", \"amount\": 120.0, \"paid\": False}}\n\nclass Invoice(BaseModel):\n    id: str\n    customer: str\n    amount: float\n    paid: bool\n\nclass Payment(BaseModel):\n    amount: float = Field(gt=0)\n\n@app.get(\"/invoices/{invoice_id}\")\ndef get_invoice(invoice_id: str) -> Invoice:\n    if invoice_id not in INVOICES:\n        raise HTTPException(status_code=404, detail=f\"No invoice {invoice_id}\")\n    return INVOICES[invoice_id]\n\n@app.post(\"/invoices/{invoice_id}/payments\", status_code=201)\ndef pay(invoice_id: str, payment: Payment) -> Invoice:\n    invoice = get_invoice(invoice_id)\n    if payment.amount != invoice[\"amount\"]:\n        raise HTTPException(status_code=409, detail=f\"Payment must be {invoice['amount']}\")\n    invoice[\"paid\"] = True\n    return invoice\n",
+   "steps": [
+    {
+     "label": "GET /openapi.json",
+     "dir": "req",
+     "text": "GET /openapi.json"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"openapi\": \"3.1.0\",\n  \"info\": {\n    \"title\": \"Invoices\",\n    \"version\": \"1.0.0\"\n  },\n  \"paths\": {\n    \"/invoices/{invoice_id}\": {\n      \"get\": {\n        \"summary\": \"Get Invoice\",\n        \"operationId\": \"get_invoice_invoices__invoice_id__get\",\n        \"parameters\": [\n          {\n            \"name\": \"invoice_id\",\n            \"in\": \"path\",\n            \"required\": true,\n            \"schema\": {\n              \"type\": \"string\",\n              \"title\": \"Invoice Id\"\n            }\n          }\n        ],\n        \"responses\": {\n          \"200\": {\n            \"description\": \"Successful Response\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Invoice\"\n                }\n              }\n            }\n          },\n          \"422\": {\n            \"description\": \"Validation Error\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/invoices/{invoice_id}/payments\": {\n      \"post\": {\n        \"summary\": \"Pay\",\n        \"operationId\": \"pay_invoices__invoice_id__payments_post\",\n        \"parameters\": [\n          {\n            \"name\": \"invoice_id\",\n            \"in\": \"path\",\n            \"required\": true,\n            \"schema\": {\n              \"type\": \"string\",\n              \"title\": \"Invoice Id\"\n            }\n          }\n        ],\n        \"requestBody\": {\n          \"required\": true,\n          \"content\": {\n            \"application/json\": {\n              \"schema\": {\n                \"$ref\": \"#/components/schemas/Payment\"\n              }\n            }\n          }\n        },\n        \"responses\": {\n          \"201\": {\n            \"description\": \"Successful Response\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Invoice\"\n                }\n              }\n            }\n          },\n          \"422\": {\n            \"description\": \"Validation Error\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/HTTPValidationError\"\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  },\n  \"components\": {\n    \"schemas\": {\n      \"HTTPValidationError\": {\n        \"properties\": {\n          \"detail\": {\n            \"items\": {\n              \"$ref\": \"#/components/schemas/ValidationError\"\n            },\n            \"type\": \"array\",\n            \"title\": \"Detail\"\n          }\n        },\n        \"type\": \"object\",\n        \"title\": \"HTTPValidationError\"\n      },\n      \"Invoice\": {\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"title\": \"Id\"\n          },\n          \"customer\": {\n            \"type\": \"string\",\n            \"title\": \"Customer\"\n          },\n          \"amount\": {\n            \"type\": \"number\",\n            \"title\": \"Amount\"\n          },\n          \"paid\": {\n            \"type\": \"boolean\",\n            \"title\": \"Paid\"\n          }\n        },\n        \"type\": \"object\",\n        \"required\": [\n          \"id\",\n          \"customer\",\n          \"amount\",\n          \"paid\"\n        ],\n        \"title\": \"Invoice\"\n      },\n      \"Payment\": {\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\",\n            \"exclusiveMinimum\": 0.0,\n            \"title\": \"Amount\"\n          }\n        },\n        \"type\": \"object\",\n        \"required\": [\n          \"amount\"\n        ],\n        \"title\": \"Payment\"\n      },\n      \"ValidationError\": {\n        \"properties\": {\n          \"loc\": {\n            \"items\": {\n              \"anyOf\": [\n                {\n                  \"type\": \"string\"\n                },\n                {\n                  \"type\": \"integer\"\n                }\n              ]\n            },\n            \"type\": \"array\",\n            \"title\": \"Location\"\n          },\n          \"msg\": {\n            \"type\": \"string\",\n            \"title\": \"Message\"\n          },\n          \"type\": {\n            \"type\": \"string\",\n            \"title\": \"Error Type\"\n          },\n          \"input\": {\n            \"title\": \"Input\"\n          },\n          \"ctx\": {\n            \"type\": \"object\",\n            \"title\": \"Context\"\n          }\n        },\n        \"type\": \"object\",\n        \"required\": [\n          \"loc\",\n          \"msg\",\n          \"type\"\n        ],\n        \"title\": \"ValidationError\"\n      }\n    }\n  }\n}"
+    },
+    {
+     "label": "GET /invoices/INV-7",
+     "dir": "req",
+     "text": "GET /invoices/INV-7"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"id\": \"INV-7\",\n  \"customer\": \"C-42\",\n  \"amount\": 120.0,\n  \"paid\": false\n}"
+    },
+    {
+     "label": "POST /invoices/INV-7/payments",
+     "dir": "req",
+     "text": "POST /invoices/INV-7/payments\ncontent-type: application/json\n\n{\n  \"amount\": 120.0\n}"
+    },
+    {
+     "label": "HTTP 201",
+     "dir": "res",
+     "text": "HTTP 201\ncontent-type: application/json\n\n{\n  \"id\": \"INV-7\",\n  \"customer\": \"C-42\",\n  \"amount\": 120.0,\n  \"paid\": true\n}"
+    }
+   ],
+   "variants": [
+    {
+     "label": "GET exactly as the client sent it",
+     "setup": [],
+     "text": "GET /invoices/INV-7",
+     "bad": 0,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"id\": \"INV-7\",\n  \"customer\": \"C-42\",\n  \"amount\": 120.0,\n  \"paid\": false\n}",
+     "outcome": "HTTP 200",
+     "fault": false
+    },
+    {
+     "label": "An invoice id that does not exist",
+     "setup": [],
+     "text": "GET /invoices/INV-9",
+     "bad": 0,
+     "reply": "HTTP 404\ncontent-type: application/json\n\n{\n  \"detail\": \"No invoice INV-9\"\n}",
+     "outcome": "HTTP 404",
+     "fault": true
+    },
+    {
+     "label": "amount sent as the word \"lots\"",
+     "setup": [],
+     "text": "POST /invoices/INV-7/payments\ncontent-type: application/json\n\n{\n  \"amount\": \"lots\"\n}",
+     "bad": 4,
+     "reply": "HTTP 422\ncontent-type: application/json\n\n{\n  \"detail\": [\n    {\n      \"type\": \"float_parsing\",\n      \"loc\": [\n        \"body\",\n        \"amount\"\n      ],\n      \"msg\": \"Input should be a valid number, unable to parse string as a number\",\n      \"input\": \"lots\"\n    }\n  ]\n}",
+     "outcome": "HTTP 422",
+     "fault": true
+    },
+    {
+     "label": "amount below zero",
+     "setup": [],
+     "text": "POST /invoices/INV-7/payments\ncontent-type: application/json\n\n{\n  \"amount\": -5\n}",
+     "bad": 4,
+     "reply": "HTTP 422\ncontent-type: application/json\n\n{\n  \"detail\": [\n    {\n      \"type\": \"greater_than\",\n      \"loc\": [\n        \"body\",\n        \"amount\"\n      ],\n      \"msg\": \"Input should be greater than 0\",\n      \"input\": -5,\n      \"ctx\": {\n        \"gt\": 0.0\n      }\n    }\n  ]\n}",
+     "outcome": "HTTP 422",
+     "fault": true
+    },
+    {
+     "label": "Body left out",
+     "setup": [],
+     "text": "POST /invoices/INV-7/payments\ncontent-type: application/json",
+     "bad": 0,
+     "reply": "HTTP 422\ncontent-type: application/json\n\n{\n  \"detail\": [\n    {\n      \"type\": \"missing\",\n      \"loc\": [\n        \"body\"\n      ],\n      \"msg\": \"Field required\",\n      \"input\": null\n    }\n  ]\n}",
+     "outcome": "HTTP 422",
+     "fault": true
+    },
+    {
+     "label": "DELETE on the invoice",
+     "setup": [],
+     "text": "DELETE /invoices/INV-7",
+     "bad": 0,
+     "reply": "HTTP 405\nallow: GET, HEAD\ncontent-type: application/json\n\n{\n  \"detail\": \"Method Not Allowed\"\n}",
+     "outcome": "HTTP 405",
+     "fault": true
+    },
+    {
+     "label": "A payment that does not match the amount due",
+     "setup": [],
+     "text": "POST /invoices/INV-7/payments\ncontent-type: application/json\n\n{\n  \"amount\": 100.0\n}",
+     "bad": 4,
+     "reply": "HTTP 409\ncontent-type: application/json\n\n{\n  \"detail\": \"Payment must be 120.0\"\n}",
+     "outcome": "HTTP 409",
+     "fault": true
+    },
+    {
+     "label": "Path misspelled as /invoice/",
+     "setup": [],
+     "text": "GET /invoice/INV-7",
+     "bad": 0,
+     "reply": "HTTP 404\ncontent-type: application/json\n\n{\n  \"detail\": \"Not Found\"\n}",
+     "outcome": "HTTP 404",
+     "fault": true
+    }
+   ],
+   "choices": [
+    "HTTP 200",
+    "HTTP 404",
+    "HTTP 422",
+    "HTTP 405",
+    "HTTP 409"
+   ]
+  },
+  "graphql": {
+   "proto": "GraphQL, strawberry-graphql 0.351.1",
+   "ends": [
+    "Client",
+    "GraphQL API"
+   ],
+   "code": "# A GraphQL API with Strawberry: one endpoint, and the client chooses the fields it wants back\nimport strawberry\nfrom strawberry.asgi import GraphQL\n\nCUSTOMERS = {\"C-42\": {\"name\": \"Acme Ltd\", \"credit_limit\": 5000}}\nINVOICES = {\"INV-7\": {\"id\": \"INV-7\", \"amount\": 120.0, \"customer\": \"C-42\"}}\n\n@strawberry.type\nclass Customer:\n    name: str\n\n    @strawberry.field\n    def credit_limit(self) -> int:\n        # Only finance may see this field\n        raise PermissionError(\"credit_limit needs the finance role\")\n\n@strawberry.type\nclass Invoice:\n    id: str\n    amount: float\n    customer_id: strawberry.Private[str]\n\n    @strawberry.field\n    def customer(self) -> Customer:\n        return Customer(name=CUSTOMERS[self.customer_id][\"name\"])\n\n@strawberry.type\nclass Query:\n    @strawberry.field\n    def invoice(self, id: str) -> Invoice | None:\n        row = INVOICES.get(id)\n        return Invoice(id=row[\"id\"], amount=row[\"amount\"], customer_id=row[\"customer\"]) if row else None\n\napp = GraphQL(strawberry.Schema(query=Query))\n",
+   "steps": [
+    {
+     "label": "POST /",
+     "dir": "req",
+     "text": "POST /\ncontent-type: application/json\n\n{\n  \"query\": \"{ invoice(id: \\\"INV-7\\\") { id amount customer { name } } }\"\n}"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"data\": {\n    \"invoice\": {\n      \"id\": \"INV-7\",\n      \"amount\": 120.0,\n      \"customer\": {\n        \"name\": \"Acme Ltd\"\n      }\n    }\n  }\n}"
+    }
+   ],
+   "variants": [
+    {
+     "label": "The query exactly as the client sent it",
+     "setup": [],
+     "text": "POST /\ncontent-type: application/json\n\n{\n  \"query\": \"{ invoice(id: \\\"INV-7\\\") { id amount customer { name } } }\"\n}",
+     "bad": 4,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"data\": {\n    \"invoice\": {\n      \"id\": \"INV-7\",\n      \"amount\": 120.0,\n      \"customer\": {\n        \"name\": \"Acme Ltd\"\n      }\n    }\n  }\n}",
+     "outcome": "data, no errors",
+     "fault": false
+    },
+    {
+     "label": "Asks for a field the schema does not have",
+     "setup": [],
+     "text": "POST /\ncontent-type: application/json\n\n{\n  \"query\": \"{ invoice(id: \\\"INV-7\\\") { id total } }\"\n}",
+     "bad": 4,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"data\": null,\n  \"errors\": [\n    {\n      \"message\": \"Cannot query field 'total' on type 'Invoice'.\",\n      \"locations\": [\n        {\n          \"line\": 1,\n          \"column\": 29\n        }\n      ]\n    }\n  ]\n}",
+     "outcome": "errors, no data",
+     "fault": true
+    },
+    {
+     "label": "Asks for credit_limit, which its resolver refuses",
+     "setup": [],
+     "text": "POST /\ncontent-type: application/json\n\n{\n  \"query\": \"{ invoice(id: \\\"INV-7\\\") { id customer { name creditLimit } } }\"\n}",
+     "bad": 4,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"data\": {\n    \"invoice\": null\n  },\n  \"errors\": [\n    {\n      \"message\": \"credit_limit needs the finance role\",\n      \"locations\": [\n        {\n          \"line\": 1,\n          \"column\": 45\n        }\n      ],\n      \"path\": [\n        \"invoice\",\n        \"customer\",\n        \"creditLimit\"\n      ]\n    }\n  ]\n}",
+     "outcome": "data and errors",
+     "fault": true
+    },
+    {
+     "label": "An invoice id that does not exist",
+     "setup": [],
+     "text": "POST /\ncontent-type: application/json\n\n{\n  \"query\": \"{ invoice(id: \\\"INV-9\\\") { id amount } }\"\n}",
+     "bad": 4,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"data\": {\n    \"invoice\": null\n  }\n}",
+     "outcome": "data, no errors",
+     "fault": false
+    },
+    {
+     "label": "Query text with a missing brace",
+     "setup": [],
+     "text": "POST /\ncontent-type: application/json\n\n{\n  \"query\": \"{ invoice(id: \\\"INV-7\\\") { id amount }\"\n}",
+     "bad": 4,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"data\": null,\n  \"errors\": [\n    {\n      \"message\": \"Syntax Error: Expected Name, found <EOF>.\",\n      \"locations\": [\n        {\n          \"line\": 1,\n          \"column\": 37\n        }\n      ]\n    }\n  ]\n}",
+     "outcome": "errors, no data",
+     "fault": true
+    },
+    {
+     "label": "id argument left out",
+     "setup": [],
+     "text": "POST /\ncontent-type: application/json\n\n{\n  \"query\": \"{ invoice { id amount } }\"\n}",
+     "bad": 4,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"data\": null,\n  \"errors\": [\n    {\n      \"message\": \"Argument 'Query.invoice(id:)' of type 'String!' is required, but it was not provided.\",\n      \"locations\": [\n        {\n          \"line\": 1,\n          \"column\": 3\n        }\n      ]\n    }\n  ]\n}",
+     "outcome": "errors, no data",
+     "fault": true
+    }
+   ],
+   "choices": [
+    "data, no errors",
+    "errors, no data",
+    "data and errors"
+   ]
+  },
+  "events": {
+   "proto": "CloudEvents 1.0, cloudevents 2.2.0",
+   "ends": [
+    "Sender",
+    "Webhook receiver"
+   ],
+   "code": "# A webhook receiver for CloudEvents: the SDK reads binary or structured mode and checks the required attributes\nfrom cloudevents.core.bindings.http import HTTPMessage, from_http_event\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\n\nSEEN = set()\n\nasync def receive(request):\n    try:\n        event = from_http_event(HTTPMessage(headers=dict(request.headers), body=await request.body()))\n    except Exception as error:\n        return JSONResponse({\"error\": f\"{type(error).__name__}: {error}\"}, status_code=400)\n    # Delivery is at least once: the same source and id is a repeat, so acknowledge it and do nothing\n    key = (event.get_source(), event.get_id())\n    if key in SEEN:\n        return JSONResponse({\"status\": \"duplicate, ignored\"}, status_code=200)\n    SEEN.add(key)\n    return JSONResponse({\"status\": \"processed\", \"type\": event.get_type()}, status_code=202)\n\napp = Starlette(routes=[Route(\"/events\", receive, methods=[\"POST\"])])\n",
+   "steps": [
+    {
+     "label": "POST /events",
+     "dir": "req",
+     "text": "POST /events\nce-id: evt-1001\nce-type: com.example.invoice.paid\nce-source: /billing\nce-time: 2027-01-04T09:30:00Z\nce-specversion: 1.0\n\n{\n  \"invoice\": \"INV-7\"\n}"
+    },
+    {
+     "label": "HTTP 202",
+     "dir": "res",
+     "text": "HTTP 202\ncontent-type: application/json\n\n{\n  \"status\": \"processed\",\n  \"type\": \"com.example.invoice.paid\"\n}"
+    },
+    {
+     "label": "POST /events",
+     "dir": "req",
+     "text": "POST /events\ncontent-type: application/cloudevents+json\n\n{\n  \"id\": \"evt-1001\",\n  \"type\": \"com.example.invoice.paid\",\n  \"source\": \"/billing\",\n  \"time\": \"2027-01-04T09:30:00Z\",\n  \"specversion\": \"1.0\",\n  \"data\": {\n    \"invoice\": \"INV-7\"\n  }\n}"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"status\": \"duplicate, ignored\"\n}"
+    },
+    {
+     "label": "POST /events",
+     "dir": "req",
+     "text": "POST /events\nce-id: evt-1001\nce-type: com.example.invoice.paid\nce-source: /billing\nce-time: 2027-01-04T09:30:00Z\nce-specversion: 1.0\n\n{\n  \"invoice\": \"INV-7\"\n}"
+    },
+    {
+     "label": "HTTP 200",
+     "dir": "res",
+     "text": "HTTP 200\ncontent-type: application/json\n\n{\n  \"status\": \"duplicate, ignored\"\n}"
+    }
+   ],
+   "variants": [
+    {
+     "label": "Binary mode, a new event id",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\nce-id: evt-1002\nce-type: com.example.invoice.paid\nce-source: /billing\nce-time: 2027-01-04T09:30:00Z\nce-specversion: 1.0\n\n{\n  \"invoice\": \"INV-7\"\n}",
+     "bad": 1,
+     "reply": "HTTP 202\ncontent-type: application/json\n\n{\n  \"status\": \"processed\",\n  \"type\": \"com.example.invoice.paid\"\n}",
+     "outcome": "HTTP 202",
+     "fault": false
+    },
+    {
+     "label": "The same event delivered a second time",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\nce-id: evt-1001\nce-type: com.example.invoice.paid\nce-source: /billing\nce-time: 2027-01-04T09:30:00Z\nce-specversion: 1.0\n\n{\n  \"invoice\": \"INV-7\"\n}",
+     "bad": 1,
+     "reply": "HTTP 200\ncontent-type: application/json\n\n{\n  \"status\": \"duplicate, ignored\"\n}",
+     "outcome": "HTTP 200",
+     "fault": false
+    },
+    {
+     "label": "ce-id header left out",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\nce-type: com.example.invoice.paid\nce-source: /billing\nce-time: 2027-01-04T09:30:00Z\nce-specversion: 1.0\n\n{\n  \"invoice\": \"INV-7\"\n}",
+     "bad": 0,
+     "reply": "HTTP 202\ncontent-type: application/json\n\n{\n  \"status\": \"processed\",\n  \"type\": \"com.example.invoice.paid\"\n}",
+     "outcome": "HTTP 202",
+     "fault": false
+    },
+    {
+     "label": "ce-type header left out",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\nce-id: evt-1001\nce-source: /billing\nce-time: 2027-01-04T09:30:00Z\nce-specversion: 1.0\n\n{\n  \"invoice\": \"INV-7\"\n}",
+     "bad": 0,
+     "reply": "HTTP 400\ncontent-type: application/json\n\n{\n  \"error\": \"CloudEventValidationError: Failed to create CloudEvent due to the validation errors:: type: Missing required attribute: 'type', Attribute 'type' must not be None or empty, Attribute 'type' must be a <class 'str'>\"\n}",
+     "outcome": "HTTP 400",
+     "fault": true
+    },
+    {
+     "label": "ce-specversion 2.0",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\nce-id: evt-1003\nce-type: com.example.invoice.paid\nce-source: /billing\nce-time: 2027-01-04T09:30:00Z\nce-specversion: 2.0\n\n{\n  \"invoice\": \"INV-7\"\n}",
+     "bad": 5,
+     "reply": "HTTP 400\ncontent-type: application/json\n\n{\n  \"error\": \"CloudEventValidationError: Failed to create CloudEvent due to the validation errors:: specversion: Attribute 'specversion' must be '1.0'\"\n}",
+     "outcome": "HTTP 400",
+     "fault": true
+    },
+    {
+     "label": "Structured mode without source",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\ncontent-type: application/cloudevents+json\n\n{\n  \"id\": \"evt-1001\",\n  \"type\": \"com.example.invoice.paid\",\n  \"time\": \"2027-01-04T09:30:00Z\",\n  \"specversion\": \"1.0\",\n  \"data\": {\n    \"invoice\": \"INV-7\"\n  }\n}",
+     "bad": 0,
+     "reply": "HTTP 400\ncontent-type: application/json\n\n{\n  \"error\": \"CloudEventValidationError: Failed to create CloudEvent due to the validation errors:: source: Missing required attribute: 'source', Attribute 'source' must not be None or empty, Attribute 'source' must be a <class 'str'>\"\n}",
+     "outcome": "HTTP 400",
+     "fault": true
+    },
+    {
+     "label": "Structured mode, a new event id",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\ncontent-type: application/cloudevents+json\n\n{\n  \"id\": \"evt-1004\",\n  \"type\": \"com.example.invoice.paid\",\n  \"source\": \"/billing\",\n  \"time\": \"2027-01-04T09:30:00Z\",\n  \"specversion\": \"1.0\",\n  \"data\": {\n    \"invoice\": \"INV-7\"\n  }\n}",
+     "bad": 4,
+     "reply": "HTTP 202\ncontent-type: application/json\n\n{\n  \"status\": \"processed\",\n  \"type\": \"com.example.invoice.paid\"\n}",
+     "outcome": "HTTP 202",
+     "fault": false
+    },
+    {
+     "label": "No ce- headers and a plain JSON body",
+     "setup": [
+      "evt-1001 delivered once"
+     ],
+     "text": "POST /events\ncontent-type: application/json\n\n{\n  \"invoice\": \"INV-7\"\n}",
+     "bad": 1,
+     "reply": "HTTP 400\ncontent-type: application/json\n\n{\n  \"error\": \"CloudEventValidationError: Failed to create CloudEvent due to the validation errors:: source: Missing required attribute: 'source', Attribute 'source' must not be None or empty, Attribute 'source' must be a <class 'str'>, type: Missing required attribute: 'type', Attribute 'type' must not be None or empty, Attribute 'type' must be a <class 'str'>\"\n}",
+     "outcome": "HTTP 400",
+     "fault": true
+    }
+   ],
+   "choices": [
+    "HTTP 202",
+    "HTTP 200",
+    "HTTP 400"
+   ]
+  },
+  "grpc": {
+   "proto": "gRPC, grpcio 1.86.1",
+   "ends": [
+    "Client service",
+    "gRPC service"
+   ],
+   "code": "syntax = \"proto3\";\npackage ledger;\n\n// Balances of accounts, in cents\nservice Ledger {\n  rpc GetBalance (BalanceRequest) returns (Balance);\n}\n\nmessage BalanceRequest {\n  string account = 1;\n}\n\nmessage Balance {\n  string account = 1;\n  int64 cents = 2;\n}\n\n// grpc_server.py\n# A gRPC service: the contract is ledger.proto, and messages travel as protobuf bytes over HTTP/2\nimport grpc\nimport ledger_pb2, ledger_pb2_grpc\n\nBALANCES = {\"A-100\": 12550}\n\nclass Ledger(ledger_pb2_grpc.LedgerServicer):\n    def GetBalance(self, request, context):\n        if not request.account:\n            context.abort(grpc.StatusCode.INVALID_ARGUMENT, \"account is required\")\n        if request.account not in BALANCES:\n            context.abort(grpc.StatusCode.NOT_FOUND, f\"No account {request.account}\")\n        return ledger_pb2.Balance(account=request.account, cents=BALANCES[request.account])\n\ndef add_to(server):\n    ledger_pb2_grpc.add_LedgerServicer_to_server(Ledger(), server)\n",
+   "steps": [
+    {
+     "label": "GetBalance",
+     "dir": "req",
+     "text": "method: /ledger.Ledger/GetBalance\nuser-agent: grpc-python/1.86.1 grpc-c/59.0.0 (windows; chttp2)\nx-request-id: r-1\n\nprotobuf, 7 bytes: 0a 05 41 2d 31 30 30\ndecoded: {\"account\": \"A-100\"}"
+    },
+    {
+     "label": "status OK",
+     "dir": "res",
+     "text": "grpc-status: OK\n\nprotobuf, 10 bytes: 0a 05 41 2d 31 30 30 10 86 62\ndecoded: {\"account\": \"A-100\", \"cents\": \"12550\"}"
+    }
+   ],
+   "variants": [
+    {
+     "label": "GetBalance exactly as the client sent it",
+     "setup": [],
+     "text": "method: /ledger.Ledger/GetBalance\nuser-agent: grpc-python/1.86.1 grpc-c/59.0.0 (windows; chttp2)\nx-request-id: r-1\n\nprotobuf, 7 bytes: 0a 05 41 2d 31 30 30\ndecoded: {\"account\": \"A-100\"}",
+     "bad": 4,
+     "reply": "grpc-status: OK\n\nprotobuf, 10 bytes: 0a 05 41 2d 31 30 30 10 86 62\ndecoded: {\"account\": \"A-100\", \"cents\": \"12550\"}",
+     "outcome": "OK",
+     "fault": false
+    },
+    {
+     "label": "An account that does not exist",
+     "setup": [],
+     "text": "method: /ledger.Ledger/GetBalance\nuser-agent: grpc-python/1.86.1 grpc-c/59.0.0 (windows; chttp2)\nx-request-id: r-1\n\nprotobuf, 7 bytes: 0a 05 41 2d 39 39 39\ndecoded: {\"account\": \"A-999\"}",
+     "bad": 4,
+     "reply": "grpc-status: NOT_FOUND\ngrpc-message: No account A-999",
+     "outcome": "NOT_FOUND",
+     "fault": true
+    },
+    {
+     "label": "account set to the empty string",
+     "setup": [],
+     "text": "method: /ledger.Ledger/GetBalance\nuser-agent: grpc-python/1.86.1 grpc-c/59.0.0 (windows; chttp2)\nx-request-id: r-1\n\nprotobuf, 0 bytes: (none)\ndecoded: {}",
+     "bad": 4,
+     "reply": "grpc-status: INVALID_ARGUMENT\ngrpc-message: account is required",
+     "outcome": "INVALID_ARGUMENT",
+     "fault": true
+    },
+    {
+     "label": "The account sent as field number 2",
+     "setup": [],
+     "text": "method: /ledger.Ledger/GetBalance\nuser-agent: grpc-python/1.86.1 grpc-c/59.0.0 (windows; chttp2)\nx-request-id: r-1\n\nprotobuf, 7 bytes: 12 05 41 2d 31 30 30\ndecoded: {}",
+     "bad": 4,
+     "reply": "grpc-status: INVALID_ARGUMENT\ngrpc-message: account is required",
+     "outcome": "INVALID_ARGUMENT",
+     "fault": true
+    },
+    {
+     "label": "Bytes that are not protobuf",
+     "setup": [],
+     "text": "method: /ledger.Ledger/GetBalance\nuser-agent: grpc-python/1.86.1 grpc-c/59.0.0 (windows; chttp2)\nx-request-id: r-1\n\nprotobuf, 3 bytes: ff ff ff\ndecoded: \"not valid protobuf: Error parsing message with type 'ledger.BalanceRequest': Wire format was corrupt\"",
+     "bad": 4,
+     "reply": "grpc-status: INTERNAL\ngrpc-message: Exception deserializing request!",
+     "outcome": "INTERNAL",
+     "fault": true
+    },
+    {
+     "label": "Method name misspelled",
+     "setup": [],
+     "text": "method: /ledger.Ledger/GetBalances\nuser-agent: grpc-python/1.86.1 grpc-c/59.0.0 (windows; chttp2)\nx-request-id: r-1\n\nprotobuf, 7 bytes: 0a 05 41 2d 31 30 30\ndecoded: {\"account\": \"A-100\"}",
+     "bad": 0,
+     "reply": "grpc-status: UNIMPLEMENTED\ngrpc-message: Method not found!",
+     "outcome": "UNIMPLEMENTED",
+     "fault": true
+    }
+   ],
+   "choices": [
+    "OK",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT",
+    "INTERNAL",
+    "UNIMPLEMENTED"
+   ]
+  }
+ }
+}

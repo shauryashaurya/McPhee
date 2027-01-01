@@ -1,0 +1,760 @@
+[
+  {
+    "id": "roles",
+    "title": "Host, client, server",
+    "group": "Protocol",
+    "requires": [],
+    "column": 0,
+    "row": 2.5,
+    "use": "Sort out who does what before writing a server.",
+    "facts": [
+      "The host runs the model and keeps one client per server.",
+      "A server exposes capabilities. The model never talks to it directly."
+    ]
+  },
+  {
+    "id": "jsonrpc",
+    "title": "JSON-RPC messages",
+    "group": "Protocol",
+    "requires": [
+      "roles"
+    ],
+    "column": 1,
+    "row": 1.5,
+    "use": "Read any MCP log: every message is one of these shapes.",
+    "facts": [
+      "A request has an id, a method and params.",
+      "A response repeats the id and holds a result or an error. A notification has no id."
+    ]
+  },
+  {
+    "id": "primitives",
+    "title": "Tools, resources, prompts",
+    "group": "Server design",
+    "requires": [
+      "roles"
+    ],
+    "column": 1,
+    "row": 3.5,
+    "use": "Decide what kind of thing you are exposing.",
+    "facts": [
+      "A tool is chosen by the model. A resource is chosen by the application. A prompt is chosen by the user."
+    ]
+  },
+  {
+    "id": "meta",
+    "title": "Stateless requests",
+    "group": "Protocol",
+    "requires": [
+      "jsonrpc"
+    ],
+    "column": 2,
+    "row": 1,
+    "use": "Debug a request that is refused before your code runs.",
+    "facts": [
+      "There is no initialize handshake.",
+      "Every request carries its protocol version and client capabilities in _meta.",
+      "Servers implement server/discover. Clients may call it."
+    ]
+  },
+  {
+    "id": "transport",
+    "title": "Transports and headers",
+    "group": "Protocol",
+    "requires": [
+      "meta"
+    ],
+    "column": 3,
+    "row": 1.5,
+    "use": "Pick how client and server are connected.",
+    "facts": [
+      "stdio uses one JSON message per line. Log to stderr.",
+      "Streamable HTTP uses POST with Mcp-Method and Mcp-Name headers.",
+      "A broken stream is not resumed. Send a new request."
+    ]
+  },
+  {
+    "id": "schema",
+    "title": "Input and output schemas",
+    "group": "Server design",
+    "requires": [
+      "primitives"
+    ],
+    "column": 2,
+    "row": 3,
+    "use": "Stop bad arguments before they reach your function.",
+    "facts": [
+      "Arguments are validated against JSON Schema 2020-12 before your code runs.",
+      "outputSchema describes structuredContent."
+    ]
+  },
+  {
+    "id": "describe",
+    "title": "Tool descriptions",
+    "group": "Server design",
+    "requires": [
+      "schema"
+    ],
+    "column": 3,
+    "row": 4.5,
+    "use": "Write descriptions a model can choose between without guessing.",
+    "facts": [
+      "The model picks a tool from its name and description alone.",
+      "Say what the tool does, what input it takes and when to use another one. Split tools that overlap."
+    ]
+  },
+  {
+    "id": "errors",
+    "title": "Two kinds of error",
+    "group": "Server design",
+    "requires": [
+      "schema",
+      "meta"
+    ],
+    "column": 3,
+    "row": 0,
+    "use": "Choose how to report a failure so the caller can act.",
+    "facts": [
+      "A tool that ran and failed returns isError with a useful message.",
+      "A bad request returns a JSON-RPC error, such as -32020 for a header mismatch."
+    ]
+  },
+  {
+    "id": "errdata",
+    "title": "Errors an agent can act on",
+    "group": "Server design",
+    "requires": [
+      "errors"
+    ],
+    "column": 5,
+    "row": 3.5,
+    "use": "Report a failure so the agent knows whether to retry, fix the input, explain or hand over.",
+    "facts": [
+      "Put the category of failure and whether a retry can work in the result, not only the words.",
+      "A search that finds nothing is a success with an empty result, not an error."
+    ]
+  },
+  {
+    "id": "catalog",
+    "title": "Resources or tools",
+    "group": "Server design",
+    "requires": [
+      "primitives"
+    ],
+    "column": 2,
+    "row": 4.5,
+    "use": "Decide what the application reads up front and what the model fetches on demand.",
+    "facts": [
+      "The application reads resources; the model calls tools.",
+      "A catalogue as a resource saves the model from guessing search terms. In Claude Code, @server:uri attaches one."
+    ]
+  },
+  {
+    "id": "cache",
+    "title": "Caching",
+    "group": "Server design",
+    "requires": [
+      "primitives",
+      "meta"
+    ],
+    "column": 3,
+    "row": 4.5,
+    "use": "Say how long a result stays true and who may reuse it.",
+    "facts": [
+      "List and read results carry ttlMs and cacheScope.",
+      "public allows shared caches. private does not."
+    ]
+  },
+  {
+    "id": "handles",
+    "title": "State as handles",
+    "group": "Server design",
+    "requires": [
+      "meta",
+      "schema"
+    ],
+    "column": 3,
+    "row": 3,
+    "use": "Carry state across calls when there is no session.",
+    "facts": [
+      "There are no sessions.",
+      "The server returns an id and later calls pass it back as an argument. Check ownership."
+    ]
+  },
+  {
+    "id": "mrtr",
+    "title": "Asking for input",
+    "group": "Server design",
+    "requires": [
+      "errors",
+      "handles"
+    ],
+    "column": 4,
+    "row": 0,
+    "use": "Get a confirmation or a missing value in the middle of a call.",
+    "facts": [
+      "The server returns input_required and the request ends.",
+      "The client retries with a new id, the answers and any requestState."
+    ]
+  },
+  {
+    "id": "state",
+    "title": "Protecting requestState",
+    "group": "Security",
+    "requires": [
+      "mrtr"
+    ],
+    "column": 5,
+    "row": 0,
+    "use": "Keep a multi round-trip call safe.",
+    "facts": [
+      "It passes through the client, so treat it as attacker controlled.",
+      "Check integrity, expiry, caller and request. Enforce single use yourself."
+    ]
+  },
+  {
+    "id": "progress",
+    "title": "Progress",
+    "group": "Server design",
+    "requires": [
+      "transport"
+    ],
+    "column": 4,
+    "row": 1,
+    "use": "Show movement during a call that takes seconds.",
+    "facts": [
+      "Progress notifications travel on the response stream of their own request."
+    ]
+  },
+  {
+    "id": "subs",
+    "title": "Change subscriptions",
+    "group": "Server design",
+    "requires": [
+      "cache",
+      "transport"
+    ],
+    "column": 4,
+    "row": 4.5,
+    "use": "Learn that something changed without polling.",
+    "facts": [
+      "subscriptions/listen is one long response stream the client opts into.",
+      "A notification says something changed. Fetch again."
+    ]
+  },
+  {
+    "id": "trust",
+    "title": "Untrusted content",
+    "group": "Security",
+    "requires": [
+      "primitives"
+    ],
+    "column": 2,
+    "row": 4.5,
+    "use": "Decide what a host may do without asking a person.",
+    "facts": [
+      "Descriptions and results are untrusted input to the model.",
+      "Tool annotations are hints, not a security control."
+    ]
+  },
+  {
+    "id": "auth",
+    "title": "Authorization",
+    "group": "Security",
+    "requires": [
+      "transport"
+    ],
+    "column": 4,
+    "row": 2,
+    "use": "Protect a server that is reachable over a network.",
+    "facts": [
+      "Check the token on every request. Check its issuer and audience.",
+      "Client ID Metadata Documents replace Dynamic Client Registration."
+    ]
+  },
+  {
+    "id": "gateway",
+    "title": "Many servers",
+    "group": "Composition",
+    "requires": [
+      "transport",
+      "cache"
+    ],
+    "column": 4,
+    "row": 3.5,
+    "use": "Combine several servers in one host.",
+    "facts": [
+      "Tool names are unique per server only, so the host namespaces them.",
+      "A gateway can route by header without reading the body."
+    ]
+  },
+  {
+    "id": "choice",
+    "title": "Making the model call a tool",
+    "group": "Composition",
+    "requires": [
+      "describe"
+    ],
+    "column": 5,
+    "row": 4.5,
+    "use": "Control whether the model must, may or must not call a tool.",
+    "facts": [
+      "tool_choice is auto, any, tool or none; disable_parallel_tool_use allows at most one call.",
+      "Some current Claude models reject any and tool. Then use auto, name the tool in the prompt and check stop_reason."
+    ]
+  },
+  {
+    "id": "scope",
+    "title": "Tools for each agent",
+    "group": "Composition",
+    "requires": [
+      "gateway",
+      "choice"
+    ],
+    "column": 6,
+    "row": 1,
+    "use": "Give each agent only the tools its job needs.",
+    "facts": [
+      "The more similar tools an agent sees, the less reliably it chooses.",
+      "Claude Code defers MCP tools and finds them by tool search, so only their names load at the start."
+    ]
+  },
+  {
+    "id": "config",
+    "title": "Connecting servers to a host",
+    "group": "Composition",
+    "requires": [
+      "gateway",
+      "auth"
+    ],
+    "column": 6,
+    "row": 2,
+    "use": "Configure servers so the right people get them and no secret lands in git.",
+    "facts": [
+      "Claude Code scopes: project (.mcp.json, shared through git), user and local (~/.claude.json, yours only).",
+      "Write secrets as ${VAR}. An unset variable is sent as literal text, and Claude Code warns in /mcp."
+    ]
+  },
+  {
+    "id": "hooks",
+    "title": "Hooks on tool calls",
+    "group": "Composition",
+    "requires": [
+      "errdata",
+      "trust"
+    ],
+    "column": 6,
+    "row": 3,
+    "use": "Enforce rules in code around every tool call, instead of hoping the prompt is followed.",
+    "facts": [
+      "PreToolUse runs before a call and can deny it. PostToolUse runs after and can add context or replace the output.",
+      "Hooks match MCP tools by name, such as mcp__payments__refund or mcp__orders__.*."
+    ]
+  },
+  {
+    "id": "tasks",
+    "title": "Tasks extension",
+    "group": "Server design",
+    "requires": [
+      "handles",
+      "progress"
+    ],
+    "column": 5,
+    "row": 1.5,
+    "use": "Run work that outlasts a request.",
+    "facts": [
+      "Long work returns a task. The client polls tasks/get and answers with tasks/update."
+    ]
+  },
+  {
+    "id": "migrate",
+    "title": "Migrating older servers",
+    "group": "Protocol",
+    "requires": [
+      "mrtr",
+      "transport"
+    ],
+    "column": 5,
+    "row": 2.5,
+    "use": "Move clients and servers off the older lifecycle.",
+    "facts": [
+      "initialize and Mcp-Session-Id are removed.",
+      "Sampling, Roots and Logging are deprecated, as is the HTTP+SSE transport."
+    ]
+  },
+  {
+    "id": "nomodel",
+    "title": "MCP without a model",
+    "group": "Beyond agents",
+    "requires": [
+      "primitives",
+      "jsonrpc"
+    ],
+    "column": 2,
+    "row": 8,
+    "use": "Call a server from a script, a CI job or another service.",
+    "facts": [
+      "Nothing in the protocol needs a language model.",
+      "Every recording in this workshop was made by a plain script calling the real SDKs."
+    ]
+  },
+  {
+    "id": "adapter",
+    "title": "One adapter, many consumers",
+    "group": "Beyond agents",
+    "requires": [
+      "nomodel",
+      "transport"
+    ],
+    "column": 4,
+    "row": 8,
+    "use": "Wrap a system once for agents, IDEs, scripts and services.",
+    "facts": [
+      "Schemas, descriptions and errors travel with each capability, so a new consumer needs no separate documentation.",
+      "Extensions such as Tasks, Events and OAuth Client Credentials are opt-in."
+    ]
+  },
+  {
+    "id": "wrapapi",
+    "title": "Wrapping an existing API",
+    "group": "Beyond agents",
+    "requires": [
+      "adapter",
+      "describe"
+    ],
+    "column": 5,
+    "row": 8,
+    "use": "Turn a REST API into a few useful tools instead of many thin ones.",
+    "facts": [
+      "Design tools around jobs, not endpoints.",
+      "An OpenAPI operation maps to a tool: operationId to name, parameters to inputSchema."
+    ]
+  },
+  {
+    "id": "fit",
+    "title": "When MCP is the wrong tool",
+    "group": "Beyond agents",
+    "requires": [
+      "adapter"
+    ],
+    "column": 5,
+    "row": 9,
+    "use": "Pick another mechanism for bulk data, fixed high-volume calls or events.",
+    "facts": [
+      "MCP is for discovering and calling capabilities, not for moving bulk data.",
+      "Fixed service-to-service calls fit gRPC or REST; announcements fit a broker."
+    ]
+  },
+  {
+    "id": "lsp",
+    "title": "Language Server Protocol",
+    "group": "Other protocols",
+    "requires": [
+      "jsonrpc"
+    ],
+    "column": 2,
+    "row": 10.5,
+    "use": "Understand the protocol MCP was modelled on, and its trade-offs.",
+    "facts": [
+      "JSON-RPC 2.0 framed by a Content-Length header that counts UTF-8 bytes.",
+      "A long session: initialize once, the server holds open documents."
+    ]
+  },
+  {
+    "id": "acp",
+    "title": "Agent Client Protocol",
+    "group": "Other protocols",
+    "requires": [
+      "lsp",
+      "nomodel"
+    ],
+    "column": 3,
+    "row": 10.5,
+    "use": "Run a coding agent inside any editor, and hand it MCP servers.",
+    "facts": [
+      "Editor to coding agent, JSON-RPC over stdio.",
+      "session/new carries mcpServers; session/request_permission asks the person."
+    ]
+  },
+  {
+    "id": "a2a",
+    "title": "Agent2Agent (A2A)",
+    "group": "Other protocols",
+    "requires": [
+      "jsonrpc",
+      "tasks"
+    ],
+    "column": 6,
+    "row": 10.5,
+    "use": "Delegate a whole goal to an agent someone else runs.",
+    "facts": [
+      "An Agent Card at /.well-known/agent-card.json lists interfaces, skills and security schemes.",
+      "Tasks move through working, input-required, auth-required and final states."
+    ]
+  },
+  {
+    "id": "stack",
+    "title": "Which protocol for which edge",
+    "group": "Other protocols",
+    "requires": [
+      "a2a",
+      "acp"
+    ],
+    "column": 7,
+    "row": 10.5,
+    "use": "Place MCP, A2A, ACP and AG-UI in one system.",
+    "facts": [
+      "MCP: agent to tools. A2A: agent to agent. ACP: editor to coding agent. AG-UI: agent to user interface."
+    ]
+  },
+  {
+    "id": "openapi",
+    "title": "REST and OpenAPI",
+    "group": "Other protocols",
+    "requires": [
+      "schema"
+    ],
+    "column": 3,
+    "row": 11.5,
+    "use": "Compare MCP's contract with the standard one for HTTP APIs.",
+    "facts": [
+      "OpenAPI 3.2.1 describes paths, operations and schemas in JSON Schema 2020-12.",
+      "It is read at build time; MCP is discovered at run time."
+    ]
+  },
+  {
+    "id": "rpcstyles",
+    "title": "gRPC and GraphQL",
+    "group": "Other protocols",
+    "requires": [
+      "openapi"
+    ],
+    "column": 4,
+    "row": 11.5,
+    "use": "Know when a typed RPC or a query language fits better.",
+    "facts": [
+      "gRPC: four kinds of call, deadlines, Protocol Buffers by default.",
+      "GraphQL: query, mutation, subscription; wrap it with fixed queries."
+    ]
+  },
+  {
+    "id": "events",
+    "title": "Webhooks, AsyncAPI, CloudEvents",
+    "group": "Other protocols",
+    "requires": [
+      "openapi",
+      "subs"
+    ],
+    "column": 5,
+    "row": 11.5,
+    "use": "Announce facts to whoever listens.",
+    "facts": [
+      "CloudEvents requires id, source, specversion and type.",
+      "AsyncAPI describes channels, messages and send or receive operations."
+    ]
+  },
+  {
+    "id": "choosemech",
+    "title": "Choosing a connection",
+    "group": "Other protocols",
+    "requires": [
+      "stack",
+      "events",
+      "fit"
+    ],
+    "column": 8,
+    "row": 11.5,
+    "use": "Choose MCP, a direct API or CLI, events, or agent delegation.",
+    "facts": [
+      "Decide by who calls, how often, whether discovery is needed, and who plans the steps.",
+      "A direct CLI is convenient but carries every right of its credential."
+    ]
+  },
+  {
+    "id": "prodauth",
+    "title": "Production OAuth",
+    "group": "Production",
+    "requires": [
+      "auth"
+    ],
+    "column": 5,
+    "row": 13,
+    "use": "Follow a client from the first 401 to a token for the right server.",
+    "facts": [
+      "Protected Resource Metadata, then authorization server metadata, then the code flow with PKCE and resource.",
+      "Check iss; step up on 403 with the union of scopes."
+    ]
+  },
+  {
+    "id": "ema",
+    "title": "Enterprise-managed authorization",
+    "group": "Production",
+    "requires": [
+      "prodauth"
+    ],
+    "column": 6,
+    "row": 13,
+    "use": "Let the company's identity provider decide who reaches which server.",
+    "facts": [
+      "The client exchanges the person's ID token for an ID-JAG, then for an MCP access token.",
+      "Revoking at the IdP stops new grants; issued tokens last until they expire."
+    ]
+  },
+  {
+    "id": "m2m",
+    "title": "Machine-to-machine access",
+    "group": "Production",
+    "requires": [
+      "prodauth",
+      "nomodel"
+    ],
+    "column": 6,
+    "row": 14,
+    "use": "Give a job or service with no person its own credentials.",
+    "facts": [
+      "The OAuth Client Credentials extension; a signed JWT assertion is recommended over a secret."
+    ]
+  },
+  {
+    "id": "leastpriv",
+    "title": "Least privilege",
+    "group": "Production",
+    "requires": [
+      "scope",
+      "prodauth"
+    ],
+    "column": 6,
+    "row": 16,
+    "use": "Review a tool configuration for excess access and exposed credentials.",
+    "facts": [
+      "Each agent only its tools, each caller its own token, minimal scopes.",
+      "No token passthrough; no secrets in committed config."
+    ]
+  },
+  {
+    "id": "controlplane",
+    "title": "Gateway and registry",
+    "group": "Production",
+    "requires": [
+      "gateway",
+      "prodauth"
+    ],
+    "column": 7,
+    "row": 14,
+    "use": "Put policy, a catalogue and audit in front of many servers.",
+    "facts": [
+      "The official registry lists public servers only; companies run an internal one.",
+      "The gateway authenticates, routes by Mcp-Name, namespaces tools and audits calls."
+    ]
+  },
+  {
+    "id": "reliable",
+    "title": "Retries and idempotency",
+    "group": "Production",
+    "requires": [
+      "errdata",
+      "state"
+    ],
+    "column": 6,
+    "row": 15,
+    "use": "Make retries safe for tools with side effects.",
+    "facts": [
+      "Only an idempotency key stops a retried call repeating a side effect.",
+      "Back off with jitter; honour 429 and Retry-After."
+    ]
+  },
+  {
+    "id": "observe",
+    "title": "Audit and observability",
+    "group": "Production",
+    "requires": [
+      "controlplane"
+    ],
+    "column": 8,
+    "row": 14,
+    "use": "Make silent failures visible.",
+    "facts": [
+      "Record who asked, what ran and what came back, for every tool call.",
+      "Calls per tool and sampled content checks catch failures that return success."
+    ]
+  },
+  {
+    "id": "evals",
+    "title": "Evaluating tool use",
+    "group": "Production",
+    "requires": [
+      "observe",
+      "describe"
+    ],
+    "column": 9,
+    "row": 14,
+    "use": "Know whether a change improved the integration before shipping it.",
+    "facts": [
+      "Measure accuracy, groundedness, latency, cost, safety and security.",
+      "Run each case several times: one run cannot separate a change from noise."
+    ]
+  },
+  {
+    "id": "gates",
+    "title": "Approval gates",
+    "group": "Production",
+    "requires": [
+      "hooks",
+      "reliable"
+    ],
+    "column": 7,
+    "row": 15,
+    "use": "Stop irreversible steps for a person without stalling the rest.",
+    "facts": [
+      "Reversibility and stakes decide where a gate sits.",
+      "A gate for an irreversible step is enforced in code, not by model confidence."
+    ]
+  },
+  {
+    "id": "injection",
+    "title": "The injection surface",
+    "group": "Production",
+    "requires": [
+      "trust",
+      "gates"
+    ],
+    "column": 8,
+    "row": 15,
+    "use": "Keep untrusted content from acting as instructions.",
+    "facts": [
+      "Private data, untrusted content and a way out in one agent is the dangerous combination.",
+      "Split them across agents or gate the way out."
+    ]
+  },
+  {
+    "id": "compliance",
+    "title": "Compliance controls",
+    "group": "Production",
+    "requires": [
+      "observe"
+    ],
+    "column": 9,
+    "row": 15,
+    "use": "Match each obligation to the control that evidences it.",
+    "facts": [
+      "Residency is where data is processed; retention is how long it is kept.",
+      "Redaction, audit logs and tenant isolation each answer a different obligation."
+    ]
+  },
+  {
+    "id": "rollout",
+    "title": "Rolling out to an organisation",
+    "group": "Production",
+    "requires": [
+      "config",
+      "controlplane"
+    ],
+    "column": 8,
+    "row": 13,
+    "use": "Control which MCP servers every Claude Code install may load.",
+    "facts": [
+      "managed-mcp.json takes exclusive control; deniedMcpServers wins over allowedMcpServers.",
+      "MCP features get at least twelve months between deprecation and removal."
+    ]
+  }
+]
